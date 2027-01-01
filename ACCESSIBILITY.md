@@ -14,7 +14,7 @@ RetroAccess is for blind and low-vision players who use a screen reader. It was 
 
 ## Known limits
 
-- Only the opening menus of Final Fantasy for the NES talk so far. [Games that work so far](https://csm120.github.io/RetroAccess-downloads/games.html) says what does and doesn't.
+- One game talks so far, Final Fantasy for the NES, and nobody has played its whole story in order yet. [Games that work so far](https://csm120.github.io/RetroAccess-downloads/games.html) says what has been tried.
 - There are no sound cues yet.
 - RetroAccess has not been tested on Windows 10 or with braille displays.
 - The site can change its copy of a game. If RetroAccess can't find the game's text, it says so, and RetroAccess needs an update.
