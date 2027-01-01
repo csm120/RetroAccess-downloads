@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started with RetroAccess</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 1.125rem; line-height: 1.6; color: #111; background: #fff; margin: 0; }
+    .block { max-width: 75ch; margin: 0 auto; padding: 0 16px; }
+    main { padding: 16px 0; }
+    nav ul { list-style: none; margin: 0; padding: 12px 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    nav a { display: inline-block; padding: 4px 0; }
+    nav a[aria-current] { font-weight: bold; }
+    a { color: #0b57d0; }
+    a:focus-visible { outline: 3px solid #111; outline-offset: 2px; }
+    .skip { position: absolute; left: 8px; top: -60px; background: #fff; color: #111; border: 2px solid #111; padding: 8px 10px; }
+    .skip:focus { top: 8px; }
+    h1, h2, h3 { line-height: 1.3; }
+    code { font-family: Consolas, "Courier New", monospace; overflow-wrap: anywhere; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; }
+      a { color: #8ab4f8; }
+      a:focus-visible { outline-color: #eee; }
+      .skip { background: #121212; color: #eee; border-color: #eee; }
+    }
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header><nav class="block" aria-label="RetroAccess pages">
+    <ul>
+      <li><a href="index.html" aria-current="page">Getting started</a></li>
+      <li><a href="games.html">Games that work</a></li>
+      <li><a href="changelog.html">New in RetroAccess</a></li>
+      <li><a href="accessibility.html">Accessibility</a></li>
+    </ul>
+  </nav></header>
+  <main id="main" tabindex="-1"><div class="block">
+<h1>Getting started with RetroAccess</h1>
+<p>RetroAccess makes classic games on <a href="https://www.retrogames.cc">retrogames.cc</a> talk through NVDA or JAWS. So far, it speaks the opening menus of one game, Final Fantasy for the NES.</p>
+<p>You need Windows 11, an internet connection, and NVDA or JAWS running.</p>
+<h2>Install it</h2>
+<p><a href="https://github.com/csm120/RetroAccess-downloads/releases/latest/download/RetroAccessSetup.exe">Download the RetroAccess setup</a> and open it. It has no questions to answer, and it is signed by Web Friendly Help LLC. When it finishes, the game opens by itself, and there is a RetroAccess shortcut on your desktop for next time.</p>
+<h2>Play</h2>
+<ol>
+<li>Open RetroAccess. You hear "Loading Final Fantasy."</li>
+<li>Wait about 10 seconds. The game starts by itself, and you hear "Final Fantasy. F1 for help," followed by the story.</li>
+<li>Press Enter to go to the menu.</li>
+</ol>
+<h2>Updates</h2>
+<p>RetroAccess keeps itself up to date. It checks for a new version each time you play. When it finds one:</p>
+<ol>
+<li>It downloads the update while you play, and you hear that the update is ready. It never closes a game you are playing.</li>
+<li>The next time you open RetroAccess, it installs the update and opens again by itself. This takes about half a minute.</li>
+<li>After an update, you hear which version you now have. <a href="changelog.html">New in RetroAccess</a> lists what changed.</li>
+<li>If an update can't be installed, RetroAccess opens with the version you had and tries once more. If that fails too, you are told to download the setup and open it yourself.</li>
+</ol>
+<h2>Keys</h2>
+<ul>
+<li>Arrow keys: move through menus, and change the character's class.</li>
+<li>Z: the A button. It confirms.</li>
+<li>X: the B button. It goes back, or erases a letter.</li>
+<li>Enter: the Start button.</li>
+<li>F1: hear the keys.</li>
+<li>F7: read the current screen.</li>
+<li>F8: repeat the last message.</li>
+<li>Alt+F4: close the game.</li>
+</ul>
+<h2>Start a new Final Fantasy game</h2>
+<ol>
+<li>On the menu, press Down Arrow to get to New Game, then press Z.</li>
+<li>For each of the four characters, press an arrow key until you hear the class you want, then press Z.</li>
+<li>Enter a four-letter name. Use the arrow keys to find each letter and Z to add it. Capital letters are spoken with "cap" in front.</li>
+<li>After the fourth letter, press Z once more to accept the name.</li>
+</ol>
+<p>After the fourth character, you hear that the game has started. The map, towns, shops and battles don't talk yet.</p>
+<h2>If something goes wrong</h2>
+<ul>
+<li>If you hear "The game did not start," close the window with Alt+F4 and open RetroAccess again.</li>
+<li>If you hear "I can't find the game's text," the site may have changed its copy of the game. RetroAccess needs an update for that.</li>
+<li>RetroAccess keeps a log of its last run in <code>%LOCALAPPDATA%\retro-access\User Data\Default\retro-access.log</code>. Include it when you report a problem.</li>
+</ul>
+  </div></main>
+</body>
+</html>

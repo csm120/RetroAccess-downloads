@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Games that work so far - RetroAccess</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 1.125rem; line-height: 1.6; color: #111; background: #fff; margin: 0; }
+    .block { max-width: 75ch; margin: 0 auto; padding: 0 16px; }
+    main { padding: 16px 0; }
+    nav ul { list-style: none; margin: 0; padding: 12px 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    nav a { display: inline-block; padding: 4px 0; }
+    nav a[aria-current] { font-weight: bold; }
+    a { color: #0b57d0; }
+    a:focus-visible { outline: 3px solid #111; outline-offset: 2px; }
+    .skip { position: absolute; left: 8px; top: -60px; background: #fff; color: #111; border: 2px solid #111; padding: 8px 10px; }
+    .skip:focus { top: 8px; }
+    h1, h2, h3 { line-height: 1.3; }
+    code { font-family: Consolas, "Courier New", monospace; overflow-wrap: anywhere; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; }
+      a { color: #8ab4f8; }
+      a:focus-visible { outline-color: #eee; }
+      .skip { background: #121212; color: #eee; border-color: #eee; }
+    }
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header><nav class="block" aria-label="RetroAccess pages">
+    <ul>
+      <li><a href="index.html">Getting started</a></li>
+      <li><a href="games.html" aria-current="page">Games that work</a></li>
+      <li><a href="changelog.html">New in RetroAccess</a></li>
+      <li><a href="accessibility.html">Accessibility</a></li>
+    </ul>
+  </nav></header>
+  <main id="main" tabindex="-1"><div class="block">
+<h1>Games that work so far</h1>
+<h2>Final Fantasy (NES): opening menus only</h2>
+<p>What talks:</p>
+<ul>
+<li>The story at the start</li>
+<li>The Continue and New Game menu, and the Respond Rate setting</li>
+<li>Choosing each character's class</li>
+<li>Entering each character's name</li>
+</ul>
+<p>What doesn't talk yet: the map, towns, shops, the in-game menu and battles. You can't play the whole game with speech yet.</p>
+<h2>Looked at, but not working yet</h2>
+<ul>
+<li>Mega Man II (Game Boy): walls, ladders, enemies and Mega Man's position can be read from memory. There are no sounds or speech yet.</li>
+<li>Space Invaders DX (arcade) and Star Fox EX (Super NES): the emulator's memory can be read, but nothing in it has been identified.</li>
+</ul>
+<p>Other games on the site have not been looked at.</p>
+  </div></main>
+</body>
+</html>

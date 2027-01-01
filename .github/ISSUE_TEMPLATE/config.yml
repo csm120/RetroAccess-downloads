@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem by email
+    url: https://webfriendlyhelp.com
+    about: Please don't post security problems in an issue. Email help@webfriendlyhelp.com instead.

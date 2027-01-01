@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accessibility - RetroAccess</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 1.125rem; line-height: 1.6; color: #111; background: #fff; margin: 0; }
+    .block { max-width: 75ch; margin: 0 auto; padding: 0 16px; }
+    main { padding: 16px 0; }
+    nav ul { list-style: none; margin: 0; padding: 12px 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    nav a { display: inline-block; padding: 4px 0; }
+    nav a[aria-current] { font-weight: bold; }
+    a { color: #0b57d0; }
+    a:focus-visible { outline: 3px solid #111; outline-offset: 2px; }
+    .skip { position: absolute; left: 8px; top: -60px; background: #fff; color: #111; border: 2px solid #111; padding: 8px 10px; }
+    .skip:focus { top: 8px; }
+    h1, h2, h3 { line-height: 1.3; }
+    code { font-family: Consolas, "Courier New", monospace; overflow-wrap: anywhere; }
+    @media (prefers-color-scheme: dark) {
+      body { color: #eee; background: #121212; }
+      a { color: #8ab4f8; }
+      a:focus-visible { outline-color: #eee; }
+      .skip { background: #121212; color: #eee; border-color: #eee; }
+    }
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header><nav class="block" aria-label="RetroAccess pages">
+    <ul>
+      <li><a href="index.html">Getting started</a></li>
+      <li><a href="games.html">Games that work</a></li>
+      <li><a href="changelog.html">New in RetroAccess</a></li>
+      <li><a href="accessibility.html" aria-current="page">Accessibility</a></li>
+    </ul>
+  </nav></header>
+  <main id="main" tabindex="-1"><div class="block">
+<h1>Accessibility</h1>
+<p>RetroAccess exists to make games on retrogames.cc playable without sight. Accessibility is the whole point of the project, so a screen that stays silent or a key that does nothing is a bug, and we want to hear about it.</p>
+<h2>Who it is for</h2>
+<p>RetroAccess is for blind and low-vision players who use a screen reader. It was started by Casey Mathews of Web Friendly Help, who is blind.</p>
+<h2>What it supports</h2>
+<ul>
+<li>Speech through NVDA or JAWS. If neither is running, it is meant to use Windows' own speech, but that has not been tested.</li>
+<li>The keyboard for everything. Press F1 in a game to hear the keys.</li>
+<li>Windows 11.</li>
+</ul>
+<h2>Known limits</h2>
+<ul>
+<li>Only the opening menus of Final Fantasy for the NES talk so far. <a href="games.html">Games that work so far</a> says what does and doesn't.</li>
+<li>There are no sound cues yet.</li>
+<li>RetroAccess has not been tested on Windows 10 or with braille displays.</li>
+<li>The site can change its copy of a game. If RetroAccess can't find the game's text, it says so, and RetroAccess needs an update.</li>
+<li>RetroAccess is not made by retrogames.cc. It can't change how the site or its games are made.</li>
+</ul>
+<h2>Reporting a problem</h2>
+<p>Say which screen reader you use, which screen you were on, what you pressed, and what happened instead. RetroAccess keeps a log of its last run in <code>%LOCALAPPDATA%\retro-access\User Data\Default\retro-access.log</code>, so include that too if you can.</p>
+<p><a href="https://github.com/csm120/RetroAccess-downloads/issues/new/choose">Fill in the problem report form on GitHub</a>, or, if you would rather not post publicly, <a href="mailto:help@webfriendlyhelp.com">email Web Friendly Help</a>.</p>
+<h2>Contributing</h2>
+<p>Changes have to keep everything working from the keyboard and spoken correctly with NVDA and JAWS. Nothing is ever described only by its color or where it is on the screen.</p>
+  </div></main>
+</body>
+</html>

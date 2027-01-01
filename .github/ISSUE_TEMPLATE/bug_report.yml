@@ -1,0 +1,57 @@
+name: Problem report
+description: Something is silent, wrong, or not working
+labels:
+  - bug
+body:
+  - type: input
+    id: game
+    attributes:
+      label: Game and screen
+      description: Which game were you playing, and where were you in it?
+      placeholder: "Example: Final Fantasy, choosing a name"
+    validations:
+      required: true
+  - type: dropdown
+    id: screen-reader
+    attributes:
+      label: Screen reader
+      options:
+        - NVDA
+        - JAWS
+        - Narrator
+        - Another screen reader
+        - None
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows version
+      options:
+        - Windows 11
+        - Windows 10
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you press, what did you expect to hear, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: RetroAccess version
+      description: It is listed with the program in Windows Settings, under Installed apps.
+    validations:
+      required: false
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: If you can, paste the log from your last run. It is the file retro-access.log in %LOCALAPPDATA%\retro-access\User Data\Default.
+      render: text
+    validations:
+      required: false
