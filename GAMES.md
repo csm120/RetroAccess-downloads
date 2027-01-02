@@ -18,8 +18,8 @@ What talks:
 
 How it was tried:
 
-- We did every step of the story in the real game, from the king to the ending, with a test party that was made very strong. That includes every key item, all four orbs, the new classes, and every town.
-- We did it in pieces, not in order. Nobody has played the whole story from start to finish with an ordinary party yet, so there may still be a few surprises.
+- We played the whole story in the real game, in order, from the king to the ending. That includes every key item, all four orbs, the new classes, and every town. The test party was made very strong, so that the battles would not stop it.
+- An ordinary party, with no help, has not played the whole story yet, so there may still be a few surprises.
 
 ## Looked at, but not working yet
 

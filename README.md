@@ -2,7 +2,7 @@
 
 RetroAccess makes classic games on [retrogames.cc](https://www.retrogames.cc) talk through NVDA or JAWS. It is a Windows program that opens a game's page, reads the game's text while it runs, and speaks it.
 
-This is an early version. It speaks one game, Final Fantasy for the NES: the map, towns, people, shops, menus and battles. Every step of the story has been tried in the real game, but not yet in order from start to finish.
+This is an early version. It speaks one game, Final Fantasy for the NES: the map, towns, people, shops, menus and battles. The whole story has been played in the real game, in order, from the king to the ending, with a test party that was made very strong.
 
 - [Download the RetroAccess setup](https://github.com/csm120/RetroAccess/releases/latest/download/RetroAccessSetup.exe)
 - [Getting started](https://csm120.github.io/RetroAccess/)

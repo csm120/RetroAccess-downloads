@@ -79,7 +79,7 @@ Press J while you are on the map. The list of places has everything you can walk
 
 - Up and Down Arrow: move through the list. Home and End go to the first and last place.
 - Left and Right Arrow: change the kind of place, such as shops, people, chests, ways out, or what is in this room.
-- Enter: close the list and walk there by itself. Press any key to stop. A battle stops the walk too, so open the list and press Enter again afterward.
+- Enter: close the list and walk there by itself. Press any key to stop. A battle stops the walk too, so open the list and press Enter again afterward. If you picked somebody who wanders around, it talks to them as soon as it gets there. Somebody who stands still waits for you to press Z.
 - Shift+Enter: close the list and hear directions instead, such as "4 up, 1 right." As you go, you hear each turn when you reach it.
 - J or Escape: close the list.
 

@@ -8,6 +8,14 @@ $app = "$root\app"
 $codesign = "$root\tools\codesign.py"
 $setup = "$root\dist\RetroAccessSetup.exe"
 
+# A number that is already out belongs to that program only.
+$own = (Get-Content "$app\package.json" -Raw | ConvertFrom-Json).version
+git -C $root fetch -q origin --tags 2>$null # a release makes its tag on GitHub
+if (git -C $root tag --list "v$own") {
+    $newer = git -C $root diff --name-only "v$own" -- app 2>$null
+    if ($newer) { throw "Version $own is already out, and the app has changed since: $($newer -join ', '). Raise the version in app\package.json and add it to CHANGELOG.md." }
+}
+
 node --test --test-reporter=dot "$root\test\final-fantasy.test.js" "$root\test\final-fantasy-play.test.js" "$root\test\core.test.js" "$root\test\docs.test.js"
 if ($LASTEXITCODE) { throw 'Tests failed.' }
 if (-not $WithoutRecordings -and -not (Test-Path "$root\test\recorded\town.json")) { throw 'The recordings in test\recorded are missing, so most of the game was not tested. To build anyway, add -WithoutRecordings.' }
@@ -32,7 +40,6 @@ Copy-Item "$app\page\bundle.js" "$dist\package.nw\page"
 Copy-Item "$root\THIRD-PARTY-NOTICES.txt" $dist
 Copy-Item "$root\LICENSE" "$dist\LICENSE.txt"
 
-$own = (Get-Content "$app\package.json" -Raw | ConvertFrom-Json).version
 if (-not $Version) { $Version = $own }
 $now = Get-Date; $day = $now.Day
 $th = if ($day -in 11..13) { 'th' } else { @('th', 'st', 'nd', 'rd')[$(if ($day % 10 -le 3) { $day % 10 } else { 0 })] }

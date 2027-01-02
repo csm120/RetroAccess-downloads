@@ -22,7 +22,7 @@ These old games were made to be looked at, and they don't wait for anyone. A few
 ## Final Fantasy: getting around
 
 - **J is the key to remember.** It lists the places you can walk to, nearest first. Left and Right Arrow change the kind: shops, people, chests, ways out.
-- **Enter walks there for you. Shift+Enter gives you directions instead.** Any key stops the walk, and so does a battle, so open the list and press Enter again afterward. Directions are in steps, such as "4 up, 1 right."
+- **Enter walks there for you. Shift+Enter gives you directions instead.** Pick a person who wanders, and Enter talks to them too, before they can get away. Any key stops the walk, and so does a battle, so open the list and press Enter again afterward. Directions are in steps, such as "4 up, 1 right."
 - **If something is not in the list, you can't reach it yet.** There may be a locked door or water in the way.
 - **Doors open when you walk into them.** There's no key to press. When the list takes you to a door, you stop in the doorway, and you hear what's in the room and which arrow key goes in. Chests and people in a room aren't in the list until you've opened its door, so open them all.
 - **Doors have numbers.** Door 2 stays Door 2, and the list says which doors you have been through, so you can tell what's left.

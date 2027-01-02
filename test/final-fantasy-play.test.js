@@ -301,6 +301,7 @@ t('a person in the only way is given time to move, and then the walk stops and s
 });
 t('a person walked up to is named once', () => {
   const d = desk();
+  for (let i = 0xF01; i < 0xFF0; i += 16) d.m.sram[i] |= 0x40; // they stand still, so the Z is yours
   d.tick(4);
   d.p.key('j'); d.p.key('ArrowRight'); d.p.key('ArrowRight');
   assert.match(d.said.at(-1), /^People\. /);
@@ -1298,9 +1299,10 @@ t('the people who can get a potion are side by side, and you hear that once', ()
 t('the weapon screen talks however deep in a dungeon it is', () => {
   const m = memory('gear-trade'), now = ff.read(m), i = [...m.ram].findIndex((v, n) => n >= 0x1C4 && v === 0x0A && m.ram[n + 1] === 0xBB);
   assert.ok(i > 0 && now);
-  const live = m.ram.slice(i - 8, 0x200), deep = memory('gear-trade'); // every pair of stairs leaves seven bytes on the stack
-  deep.ram.fill(0, 0x100, 0x200);
-  deep.ram.set(live, 0x128);
+  const live = m.ram.slice(i - 8, 0x1FC), deep = memory('gear-trade'), flights = 25; // every pair of stairs leaves seven bytes on the stack
+  deep.ram.fill(0, 0x100, 0x1FC);
+  for (let n = 1; n <= flights; n++) deep.ram.set([0x90, 0xC9, 9, 8, 1, 20, 30], 0x1FC - n * 7);
+  deep.ram.set(live, 0x1FC - flights * 7 - live.length);
   assert.deepEqual(ff.read(deep), now);
 });
 t('I says nothing about goods while the shop asks whose things to sell', () => {
@@ -1730,4 +1732,297 @@ test('a key that came up while another window was in front does not stick later'
   b.state.now = { screen: 'map', words: '' }; b.tick(6);
   assert.equal(b.p.key('z', false, false), false, 'the game sees this one go down');
   assert.ok(!b.p.keepsDown('z'), 'so it has to see it come up');
+});
+
+// ---- Found by playing the story in order, 2027-01-01 ----
+test('at the end of the list of a room you hear how to get the rest of the floor', () => {
+  const m = rooms(), { p, said, tick } = roomPlayer(m);
+  m.go(2, 3, true); map.enter(m); tick(4);
+  p.key('j', false, false);
+  assert.match(said.at(-1), /^This room[.] /);
+  for (let i = 0; i < 6; i++) p.key('ArrowDown', false, false);
+  assert.match(said.at(-1), /^End of this room[.] Right Arrow goes to everything on this floor[.] /);
+  p.key('ArrowRight', false, false);
+  assert.match(said.at(-1), /^Everything[.] /);
+  for (let i = 0; i < 20; i++) p.key('ArrowDown', false, false);
+  assert.match(said.at(-1), /^End of list[.] /);
+});
+
+// A dead end one person wide, with the door at its top. S is an open floor to step aside on.
+function passage() {
+  const m = { ram: new Uint8Array(0x800), sram: new Uint8Array(0x2000), rom: () => new Uint8Array(0x4000) }, number = floors++;
+  const rows = ['#######', '###D###', '###.###', '###.###', '###.###', '#.....#', '#.....#', '#.....#', '#######'];
+  m.ram.set([0, 0, 1, 0, 2, 0, 3, 0], 0x400);
+  m.sram.fill(2, 0x1000, 0x2000);
+  m.ram.set([1, 0], 0x404);
+  rows.forEach((row, y) => [...row].forEach((c, x) => { m.sram[0x1000 + y * 64 + x] = { '#': 1, '.': 0, D: 3 }[c]; }));
+  m.ram[0x2D] = 1; m.ram[0x48] = number; m.ram[0x33] = 8;
+  m.put = (slot, id, x, y, flags = 0) => m.sram.set([id, flags, x, y], 0xF00 + slot * 16);
+  m.go = (x, y) => { m.ram[0x29] = (x - 7) & 63; m.ram[0x2A] = (y - 7) & 63; return m; };
+  return m.go(3, 4);
+}
+const toDoor = m => { const { p, said, tick } = roomPlayer(m); tick(4); p.key('j', false, false); for (let i = 0; i < 9 && !/Door/.test(said.at(-1)); i++) p.key('ArrowDown', false, false); assert.match(said.at(-1), /Door/); p.key('Enter', false, false); return { said, tick }; };
+test('somebody you have shut in a dead end is named as such, with the way to let them out', () => {
+  const m = passage(); m.put(0, 0x57, 3, 3); // a bat between you and the door
+  const { said, tick } = toDoor(m);
+  tick(90); // four and a half seconds: waiting longer would never help
+  assert.match(said.at(-1), /^Stopped[.] A bat is in the way of Door( 1)? and can't get past you[.] To make room, go 1 down, 1 (left|right), and wait there[.]$/);
+});
+test('somebody who can walk away is still waited for, and gets no such advice', () => {
+  const m = passage(); m.put(0, 0x57, 3, 3);
+  m.sram[0x1000 + 3 * 64 + 2] = 0; for (let y = 1; y < 6; y++) m.sram[0x1000 + y * 64 + 1] = 0; m.sram[0x1000 + 3 * 64 + 1] = 0; // a second way out of the passage
+  const { said, tick } = toDoor(m);
+  tick(90);
+  assert.ok(!/^Stopped/.test(said.at(-1)), said.at(-1));
+  tick(130);
+  assert.match(said.at(-1), /^Stopped[.] Someone is standing in the way of /);
+});
+test('somebody who is waiting further up a passage is not shut in before you get there', () => {
+  const m = passage(); m.put(0, 0x57, 3, 2); m.go(1, 7);
+  assert.equal(map.letOut(m, map.WAYS[0]), null);
+  m.go(3, 3);
+  assert.ok(map.letOut(m, map.WAYS[0]), 'and is, once you stand right below');
+  m.put(0, 0x57, 3, 2, 0x40);
+  assert.equal(map.letOut(m, map.WAYS[0]), null, 'somebody who never walks is no use making room for');
+});
+
+test('a bat in front of you is "a bat", like anybody else without a name', () => {
+  const m = passage(); m.put(0, 0x57, 3, 3); m.put(1, 0x16, 3, 5);
+  const b = map.board(m);
+  assert.equal(map.ground(b, 3, 3), 'a bat');
+  assert.equal(map.ground(b, 3, 5), 'a stone plate');
+  m.put(0, 0x02, 3, 3); m.put(1, 0x01, 3, 5);
+  assert.equal(map.ground(map.board(m), 3, 3), 'Garland');
+  assert.equal(map.ground(map.board(m), 3, 5), 'the king');
+});
+
+test('once the one you shut in has come out, you hear that the way is clear, one time', () => {
+  const m = passage(); m.put(0, 0x57, 3, 3);
+  const { said, tick } = toDoor(m);
+  tick(90);
+  assert.match(said.at(-1), /^Stopped[.] A bat is in the way of Door/);
+  m.go(2, 5); tick(40);
+  const heard = said.length;
+  m.put(0, 0x57, 3, 2); tick(40);
+  assert.ok(!said.slice(heard).some(s => /clear/.test(s)), 'it is still in there');
+  m.put(0, 0x57, 4, 7); tick(40);
+  const told = said.slice(heard).filter(s => /clear/.test(s));
+  assert.equal(told.length, 1, said.slice(heard).join(' | '));
+  assert.match(told[0], /^[+] The way to Door( 1)? is clear now[.]$/);
+  m.put(0, 0x57, 3, 3); tick(40); m.put(0, 0x57, 4, 7); tick(40);
+  assert.equal(said.filter(s => /clear/.test(s)).length, 1, 'only the first time');
+});
+test('leaving the floor forgets who was in the way', () => {
+  const m = passage(); m.put(0, 0x57, 3, 3);
+  const { said, tick } = toDoor(m);
+  tick(90);
+  m.ram[0x48] = floors++; m.go(2, 5); m.put(0, 0x57, 4, 7); tick(60);
+  assert.ok(!said.some(s => /clear/.test(s)));
+});
+
+// The Ice Cave's holes: many squares of one kind that all drop to the floor below, with chests among them, and real stairs too.
+function holes(island) {
+  const rom = new Uint8Array(0x4000); rom[0x2D80 + 18] = 38; rom[0x2D80 + 16] = 38;
+  const m = { ram: new Uint8Array(0x800), sram: new Uint8Array(0x2000), rom: (bank, at) => rom.subarray(at - 0x8000) };
+  const rows = island || ['#########', '#.OO.O..#', '#.C.O..S#', '#.......#', '#########'];
+  m.ram.set([0, 0, 1, 0, 0x80, 18, 8, 1, 0x80, 16, 3, 0], 0x400);
+  m.sram.fill(1, 0x1000, 0x2000);
+  rows.forEach((row, y) => [...row].forEach((c, x) => { m.sram[0x1000 + y * 64 + x] = { '#': 1, '.': 0, O: 2, C: 3, S: 4, D: 5 }[c]; }));
+  m.ram[0x2D] = 1; m.ram[0x48] = 37; m.ram[0x33] = 8;
+  m.go = (x, y) => { m.ram[0x29] = (x - 7) & 63; m.ram[0x2A] = (y - 7) & 63; return m; };
+  return m.go(4, 3);
+}
+test('the holes in the Ice Cave are one entry, named as holes, and the stairs are still stairs', () => {
+  const m = holes(), ways = map.places(m).filter(p => p.kind === 'Ways out');
+  assert.deepEqual(ways.map(p => p.name).sort(), ['Holes down to Ice Cave, basement 3', 'Stairs to Ice Cave, basement 3']);
+  const hole = ways.find(p => /^Holes/.test(p.name));
+  assert.deepEqual([hole.x, hole.y, hole.steps], [4, 2, 1], 'the nearest one');
+  const b = map.board(m);
+  assert.equal(map.ground(b, 4, 2), 'a hole down to Ice Cave, basement 3');
+  assert.equal(map.inWords(ways), 'Inside: holes down to Ice Cave, basement 3 and stairs to Ice Cave, basement 3.');
+});
+test('walking past the holes never falls in', () => {
+  const m = holes().go(1, 1), chest = map.places(m).find(p => p.kind === 'Chests'), way = map.way(m, chest);
+  let x = 1, y = 1;
+  for (const l of way.legs) for (let i = 0; i < l.steps; i++) { x += l.way.x; y += l.way.y; assert.notEqual(m.sram[0x1000 + y * 64 + x], 2, `a hole at ${x},${y}`); }
+});
+test('a chest across the holes is in the same room, and you hear that it is out of reach', () => {
+  const m = holes(['#########', '#.C.OC.O#', '#...OOOO#', '#.......#', '###D#####', '#########']).go(3, 4);
+  map.enter(m);
+  assert.equal(map.roomWords(m), 'Inside: 2 chests and holes down to Ice Cave, basement 3. 1 chest is out of reach from here.');
+  assert.equal(map.places(m).filter(p => p.kind === 'Chests').length, 1, 'the list still has only what can be walked to');
+  m.go(6, 1);
+  assert.deepEqual(map.places(m).filter(p => p.kind === 'Chests').map(p => [p.x, p.steps]), [[5, 0]], 'from the island it is the other one');
+});
+
+// The last shop's picture stays in memory until the next place is drawn, so leaving a town said that you were in the inn.
+t('the picture of an inn you have left is not an inn', () => {
+  const shop = froms => { const m = memory('inn-stay'); m.ram.set(froms.flatMap(a => a < 0x100 ? [a] : [a & 255, a >> 8]), 0x200 - froms.reduce((n, a) => n + (a < 0x100 ? 1 : 2), 0)); return ff.read(m); };
+  assert.equal(shop([0xC911, 0xC211, 0xC105]).shop, 'Inn', 'really in it');
+  assert.equal(shop([0xC911, 0xC990, 9, 8, 1, 20, 30, 0xC211, 0xC105]).shop, 'Inn', 'in a town you came to by stairs');
+  assert.equal(shop([0xC172, 0xC105]).shop, 'Inn', 'entered from the world map, like the caravan');
+  assert.equal(shop([0xC8B8, 0xC211, 0xC105]), null, 'on the way around town');
+  assert.equal(shop([0xC911, 0xC8B8, 0xC211, 0xC105]), null, 'an old address further down does not count');
+  assert.equal(shop([0xC911, 0xC0D9]), null, 'on the world map');
+  assert.equal(shop([0xC911, 0xC0A0, 0xC105]), null, 'going from one to the other');
+});
+
+test('when the one in front of you walks off, you hear it, and only then', () => {
+  const m = passage(); m.put(0, 0x57, 3, 3); m.go(3, 4);
+  const { said, tick } = roomPlayer(m), left = () => said.filter(s => /walked away/.test(s));
+  m.ram[0x33] = 8; tick(20);
+  assert.ok(said.some(s => /A bat, up/.test(s)), said.join(' | '));
+  m.put(0, 0x57, 3, 2); tick(20);
+  assert.deepEqual(left(), ['+ The bat walked away, 2 up.']);
+  m.put(0, 0x57, 3, 3); tick(20);
+  assert.match(said.at(-1), /^[+] A bat, up/, 'and when it comes back');
+  m.ram[0x33] = 4; tick(20);
+  assert.equal(left().length, 1, 'turning away is not the bat leaving');
+  m.ram[0x33] = 8; tick(20); m.go(3, 5); tick(20);
+  assert.equal(left().length, 1, 'neither is stepping back');
+});
+
+// While the town is drawn over a shop, what is left of the price list looked like a menu, and was read from end to end.
+t('what is left of a shop, or of a menu, is not a menu', () => {
+  const erased = memory('shop-magic-list');
+  erased.screen[24 * 32 + 18] = 0; // the corner of one box is gone already
+  assert.equal(ff.read(erased), null, 'a shop that is half gone, or half drawn');
+  for (const file of ['menu-main', 'items', 'magic', 'weapons', 'menu-status', 'item-who', 'heal-result', 'tent-ask']) {
+    const m = memory(file);
+    assert.ok(ff.read(m), file);
+    m.ram.fill(0, 0x1C0, 0x1FA); m.ram.set([0xB8, 0xC8, 0x11, 0xC2, 0x05, 0xC1], 0x1FA);
+    assert.equal(ff.read(m), null, `${file}, with the town running`);
+  }
+});
+
+// For somebody who knows no spells, the screen has the name and how many spells each level allows, and only the name was read.
+t('the spell screen of somebody without spells says so, and how many they could cast', () => {
+  const bare = (...counts) => {
+    const m = memory('magic');
+    m.sprites.fill(0xF8);
+    for (let n = 0; n < 8; n++) m.screen.fill(0xFF, (5 + n * 2) * 32 + 9, (5 + n * 2) * 32 + 30);
+    for (let n = 0; n < 8; n++) m.screen.set(tiles(`${counts[n] || 0}`), (5 + n * 2) * 32 + 6) , m.screen.set(tiles(`${counts[n] || 0}`), (5 + n * 2) * 32 + 8);
+    return ff.announce({ screen: 'menu', choice: 'Magic' }, ff.read(m));
+  };
+  assert.equal(bare(), 'DDDD knows no spells. X goes back.');
+  assert.equal(bare(4, 2), 'DDDD knows no spells. Can cast 4 at level 1 and 2 at level 2. X goes back.');
+  assert.equal(bare(4), 'DDDD knows no spells. Can cast 4 at level 1. X goes back.');
+  const first = ff.announce({ screen: 'menu', choice: 'Magic' }, look('magic'));
+  assert.match(first, /^DDDD\. Fire, level 1, 2 of 2 left\./, 'and the name is said the way it is everywhere else');
+  const drawing = memory('magic'); drawing.sprites.fill(0xF8);
+  assert.ok(!/knows no/.test(JSON.stringify(ff.read(drawing))), 'somebody with a spell, before the hand is there');
+});
+
+// Each person's HP has "HP" over it, or something else for the poisoned, and the row was only skipped when it had HP twice.
+t('the row of names and HP is skipped with poisoned people in it too', () => {
+  for (const file of ['item-who', 'cure-result']) {
+    const well = ff.announce({ screen: 'map' }, look(file)), m = memory(file), HP = tiles('HP'), at = [];
+    for (let i = 15 * 32; i < 16 * 32; i++) if (m.screen[i] === HP[0] && m.screen[i + 1] === HP[1]) at.push(i);
+    assert.equal(at.length, 4, file);
+    for (const sick of [[0], [0, 1], [1, 2], [0, 1, 2, 3]]) {
+      const s = memory(file);
+      for (const n of sick) s.screen.set(tiles('Po'), at[n]);
+      assert.equal(ff.announce({ screen: 'map' }, ff.read(s)), well, `${file} ${sick}`);
+    }
+  }
+});
+t('HP is always said as HP', () => {
+  for (const file of ['item-who', 'heal-result', 'cure-result', 'items', 'magic-use', 'tent-ask', 'house-ask', 'cabin-ask']) assert.ok(!/Hp/.test(ff.announce({ screen: 'map' }, look(file)) || ''), file);
+});
+
+test('the one who walks off is followed, not somebody else of the same kind', () => {
+  const m = passage(); m.put(0, 0x57, 1, 5); m.put(1, 0x57, 2, 6); m.go(3, 6); m.ram[0x33] = 2;
+  const { said, tick } = roomPlayer(m), left = () => said.filter(s => /walked away|is gone/.test(s));
+  tick(20);
+  m.put(1, 0x57, 2, 7); tick(20);
+  assert.deepEqual(left(), ['+ The bat walked away, 1 down and 1 left.']);
+  m.put(1, 0x57, 2, 6); tick(20); said.length = 0; m.put(1, 0, 0, 0); tick(20);
+  assert.deepEqual(left(), [], 'people only vanish because of what you said to them, and their words tell that');
+});
+
+test('a way out that somebody blocks is said like a person would say it', () => {
+  const m = passage(); m.put(0, 0x57, 3, 3);
+  const named = { ...map, places: (...a) => map.places(...a).map(p => /^Door/.test(p.name) ? { ...p, name: 'Way out of town' } : p) };
+  const said = []; let time = 0;
+  const p = Player.create({ ...ff, read: () => ({ screen: 'map', words: '' }) }, named, { say: s => { if (s) said.push(s); }, press() {}, release() {}, now: () => time });
+  const tick = n => { for (let i = 0; i < n; i++) { time += 50; p.look(m); } };
+  tick(4); p.key('j', false, false); for (let i = 0; i < 9 && !/Way out/.test(said.at(-1)); i++) p.key('ArrowDown', false, false);
+  p.key('Enter', false, false); tick(90);
+  assert.match(said.at(-1), /^Stopped[.] A bat is blocking the way out of town and can't get past you[.]/);
+  m.put(0, 0x57, 1, 7); m.go(3, 5); tick(40);
+  assert.ok(said.includes('The way out of town is clear now.'), said.slice(-4).join(' | '));
+});
+
+test('Enter talks to somebody who wanders, and leaves the Z to you for somebody who stands still', () => {
+  for (const [flags, talks] of [[0, true], [0x40, false]]) {
+    const m = passage(); m.put(0, 0xBB, 2, 6, flags); m.go(2, 7);
+    const { p, said, log, tick } = roomPlayer(m);
+    tick(4); p.key('j', false, false); for (let i = 0; i < 9 && !/0 steps, 1 up/.test(said.at(-1)); i++) p.key('ArrowDown', false, false);
+    assert.match(said.at(-1), /0 steps, 1 up/);
+    log.length = 0; p.key('Enter', false, false); tick(20);
+    assert.deepEqual(log.filter(k => /z/.test(k)), talks ? ['+z', '-z'] : [], `flags ${flags}: ${said.join(' | ')}`);
+    assert.match(said.at(-1), talks ? /^(?!.*Press Z).+[.]$/ : /, in front of you[.] Press Z[.]$/);
+    tick(40);
+    assert.equal(log.filter(k => k === '+z').length, talks ? 1 : 0, 'never more than one Z');
+  }
+});
+
+test('a place picked while a floor fades in is still walked to, or told, once the floor is named', () => {
+  for (const shift of [false, true]) {
+    const m = passage(), said = [], log = []; let time = 0, dark = false;
+    const p = Player.create({ ...ff, team: () => [], read: () => dark ? null : { screen: 'map', words: '' } }, map, { say: (s, now = true) => { if (s) said.push((now ? '' : '+ ') + s); }, press: k => log.push('+' + k), release: k => log.push('-' + k), now: () => time });
+    const tick = n => { for (let i = 0; i < n; i++) { time += 50; p.look(m); } };
+    m.go(3, 7); tick(4);
+    const other = passage(); m.ram[0x48] = other.ram[0x48]; dark = true; tick(1); // the next floor, still dark
+    p.key('j', false, false); for (let i = 0; i < 9 && !/Door/.test(said.at(-1)); i++) p.key('ArrowDown', false, false);
+    assert.match(said.at(-1), /Door/);
+    p.key('Enter', shift, false); log.length = 0; dark = false; tick(6);
+    assert.ok(said.some(s => /^(\+ )?An unknown place/.test(s)), 'the floor is named');
+    if (shift) { said.length = 0; p.key('k', false, false); assert.match(said.at(-1), /^To Door/); }
+    else { assert.equal(log[0], '+ArrowUp', said.join(' | ')); }
+    m.ram[0x48] = passage().ram[0x48]; log.length = 0; said.length = 0; tick(6); // but not onto another floor
+    assert.ok(!log.some(k => k[0] === '+'), log.join());
+    p.key('k', false, false); assert.match(said.at(-1), /^No directions set/);
+  }
+});
+
+t('somebody without spells who chooses Magic in a battle hears that, and the way back', () => {
+  const m = memory('battle-magic'), had = ff.read(m), who = had.choice.who, call = had.team[who].call;
+  const command = { ...had, choice: { menu: 'command', who, text: 'Magic' } };
+  assert.doesNotMatch(ff.announce(command, had), /knows no spells/);
+  m.sram.fill(0, 0x300 + who * 0x40, 0x320 + who * 0x40);
+  const none = ff.read(m);
+  assert.equal(ff.announce(command, none), `${call} knows no spells. X goes back.`);
+  assert.match(ff.announce(none, { ...none, choice: { ...none.choice, text: 'Empty, level 2, 0 left' } }), /^Empty, level 2, 0 left[.]$/, 'moving around in there still talks');
+  m.sram[0x300 + who * 0x40 + 9] = 9; // one spell, on another level
+  assert.doesNotMatch(ff.announce(command, ff.read(m)), /knows no spells/);
+});
+
+test('two shops with one name in a town get numbers that stay, and a shop that is alone does not', () => {
+  const m = passage(), said = []; let time = 0;
+  const shop = (id, name, steps) => ({ kind: 'Shops', name, id, x: +id.split(' ')[1], y: +id.split(' ')[2], steps });
+  let here = [shop('9 1 1', 'Black magic shop', 4), shop('9 2 1', 'Inn', 5), shop('9 5 1', 'Black magic shop', 9)];
+  const towns = { ...map, places: () => here.map(p => ({ ...p })) };
+  const p = Player.create({ ...ff, team: () => [], read: () => ({ screen: 'map', words: '' }) }, towns, { say: s => { if (s) said.push(s); }, press() {}, release() {}, now: () => time });
+  for (let i = 0; i < 4; i++) { time += 50; p.look(m); }
+  const names = () => { said.length = 0; p.key('j', false, false); p.key('ArrowDown', false, false); p.key('ArrowDown', false, false); p.key('j', false, false); return said.slice(0, 3).map(s => s.replace(/^Places[.] /, '').split(',')[0]); };
+  assert.deepEqual(names(), ['Black magic shop 1', 'Inn', 'Black magic shop 2']);
+  here = [here[2], here[1], here[0]]; // now the other one is nearer
+  assert.deepEqual(names(), ['Black magic shop 2', 'Inn', 'Black magic shop 1']);
+});
+
+test('somebody with a name who steps back while they talk is told when their words close, and nobody else is', () => {
+  const run = (id, then) => {
+    const m = passage(), said = []; let time = 0, words = '';
+    const p = Player.create({ ...ff, team: () => [], read: () => ({ screen: 'map', words }) }, map, { say: (s, now = true) => { if (s) said.push((now ? '' : '+ ') + s); }, press() {}, release() {}, now: () => time });
+    const tick = n => { for (let i = 0; i < n; i++) { time += 50; p.look(m); } };
+    m.put(0, id, 3, 6, 0x40); m.go(3, 7); tick(10);
+    then(m); words = 'Remember me?'; tick(10); words = ''; said.length = 0; tick(20);
+    return said;
+  };
+  const back = m => { m.put(0, 0, 0, 0); m.put(1, 0x02, 3, 5, 0x40); };
+  assert.deepEqual(run(0x02, back), ['+ Garland, 2 up.']);
+  assert.deepEqual(run(0x02, () => {}), [], 'still in front of you');
+  assert.deepEqual(run(0x02, m => m.put(0, 0, 0, 0)), [], 'gone for good');
+  assert.deepEqual(run(0x57, m => { m.put(0, 0, 0, 0); m.put(1, 0x57, 3, 5); }), [], 'any bat could be another one');
 });

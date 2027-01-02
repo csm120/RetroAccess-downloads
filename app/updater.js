@@ -7,9 +7,9 @@ const fs = require('fs');
 const path = require('path');
 const { pipeline } = require('stream/promises');
 
-// The code is private, and GitHub does not show a private repository's releases, so finished versions have their own.
 // A version already installed looks here for as long as anyone uses it. Don't move it.
-const FEED = 'https://api.github.com/repos/csm120/RetroAccess-downloads/releases/latest';
+// Version 0.2.0 and older look in RetroAccess-downloads, this repository's first name. GitHub sends them on, so never use that name again.
+const FEED = 'https://api.github.com/repos/csm120/RetroAccess/releases/latest';
 const ASSET = 'RetroAccessSetup.exe', PRODUCT = 'RetroAccess', PUBLISHER = 'CN=Web Friendly Help LLC,';
 const MOST_BYTES = 500e6;
 

@@ -9,8 +9,8 @@ const FinalFantasyPlayer = (() => {
     let last = null, pending = '', times = 0, hero = '', gone = 0, looked = 0, seen = 0, told = false, view = null;
     let blow = {};                 // the battle messages said about this blow so far
     let first = null;              // the enemies when this battle began, so each keeps its number
-    let spot = null, ground = '', bumped = '', ahead = '', met = false;
-    let goal = null, leg = '', walking = null;
+    let spot = null, ground = '', bumped = '', ahead = '', met = false, spoke = '', faced = null; // spoke: whoever has a name and is talking to you; faced: who is in front of you, and where you stood
+    let goal = null, aimed = -1, leg = '', walking = null, shutIn = null; // shutIn: where you were going when somebody you had shut in was in the way
     let list = null, listed = null, kind = 0, at = 0, all = []; // listed: the map the list is about
 
     // Cuts off the line before only when a key was pressed since. Otherwise the game is saying one thing after another.
@@ -22,7 +22,7 @@ const FinalFantasyPlayer = (() => {
     const placeOf = w => `${w.map} ${w.x} ${w.y}`;
 
     // ---- The list of places ----
-    const numbers = new Map(), through = new Set(); // the doors on each floor, and the squares of those that were used
+    const numbers = new Map(), through = new Set(); // the doors and the shops of a kind on each floor, and the squares of those that were used
     const doorWords = p => p.kind !== 'Doors' ? '' : (through.has(`${map.where(view).map} ${p.x} ${p.y}`) ? ', been through' : '') + (p.note ? ', ' + p.note : '');
     const shown = () => kind === 0 ? all : all.filter(p => KINDS[kind] === 'This room' ? p.here : p.kind === KINDS[kind]);
     function offsetWords(p) {
@@ -36,10 +36,18 @@ const FinalFantasyPlayer = (() => {
     function fill() {
       all = last.screen === 'world' ? map.everywhere(view) : map.places(view);
       listed = map.where(view).map;
-      // Many doors look alike, so each has a number. It is given the first time the door is listed, and it stays.
-      const doors = all.filter(p => p.kind === 'Doors'), known = numbers.get(listed) || numbers.set(listed, []).get(listed);
-      for (const p of doors) if (!known.includes(p.id)) known.push(p.id);
-      if (known.length > 1) for (const p of doors) p.name += ` ${known.indexOf(p.id) + 1}`;
+      // Many doors look alike, and a town can have two shops of a kind that sell different things, so each has a number.
+      // It is given the first time the door or shop is listed, and it stays.
+      const alike = new Map();
+      for (const p of all) if (p.kind === 'Doors' || p.kind === 'Shops') {
+        const call = `${listed} ${p.kind === 'Doors' ? '' : p.name}`;
+        alike.set(call, [...(alike.get(call) || []), p]);
+      }
+      for (const [call, same] of alike) {
+        const known = numbers.get(call) || numbers.set(call, []).get(call);
+        for (const p of same) if (!known.includes(p.id)) known.push(p.id);
+        if (known.length > 1) for (const p of same) p.name += ` ${known.indexOf(p.id) + 1}`;
+      }
       kind = all.some(p => p.here) ? KINDS.length - 1 : 0;
       at = 0;
       list = shown();
@@ -56,7 +64,7 @@ const FinalFantasyPlayer = (() => {
     }
     function listKey(key, shift) {
       const move = to => { at = Math.max(0, Math.min(list.length - 1, to)); say(line(list[at])); };
-      if (key === 'ArrowDown') return at === list.length - 1 ? say(`End of list. ${line(list[at])}`) : move(at + 1);
+      if (key === 'ArrowDown') return at === list.length - 1 ? say(`${KINDS[kind] === 'This room' && all.length > list.length ? 'End of this room. Right Arrow goes to everything on this floor.' : 'End of list.'} ${line(list[at])}`) : move(at + 1);
       if (key === 'ArrowUp') return at === 0 ? say(`Top of list. ${line(list[at])}`) : move(at - 1);
       if (key === 'Home') return move(0);
       if (key === 'End') return move(list.length - 1);
@@ -79,6 +87,7 @@ const FinalFantasyPlayer = (() => {
     // ---- Directions, and walking ----
     function guideTo(p) {
       goal = p;
+      aimed = map.where(view).map;
       const w = map.way(view, p, true);
       leg = w && w.legs.length ? w.legs[0].way.name : '';
       say(w && !w.steps ? arrive(w) : `To ${p.name}: ${map.wayWords(w, p.name)}`);
@@ -92,6 +101,8 @@ const FinalFantasyPlayer = (() => {
     function walkTo(p) {
       if (last.words) return say('Press Z first, to close the words on the screen.'); // a box can open while the list is open
       goal = p;
+      aimed = map.where(view).map;
+      shutIn = null;
       const w = map.way(view, p, true);
       if (!w) { goal = null; return say(map.wayWords(w, p.name)); }
       walking = { key: '', moved: clock(), spot: '', turned: false, from: placeOf(map.where(view)) };
@@ -137,11 +148,25 @@ const FinalFantasyPlayer = (() => {
         }
         if (way.turn && w.facing !== way.turn.facing && t - walking.moved < 1000) return;
         const shut = way.turn && goal.locked && map.tryDoor(view, goal.x, goal.y);
-        const words = shut ? `${goal.name} is locked.` : way.land ? landWords(way) : way.turn ? `${goal.name}, in front of you. Press Z.` : `${goal.name}.${thereWords(w)}${goal.tip ? ` ${goal.tip}` : ''}`;
-        if (way.turn) ahead = inFront(w, map.board(view, w), way.turn); // it has just been named
+        // Somebody who wanders is gone again in about two seconds, less than it takes to hear this and press Z. So talk to them now.
+        // Whoever stands still waits for your Z: some of those start a fight.
+        const greet = way.turn && !shut && map.wanders(map.facing(view));
+        const words = shut ? `${goal.name} is locked.` : way.land ? landWords(way) : greet ? `${goal.name}.` : way.turn ? `${goal.name}, in front of you. Press Z.` : `${goal.name}.${thereWords(w)}${goal.tip ? ` ${goal.tip}` : ''}`;
+        if (way.turn) {
+          ahead = inFront(w, map.board(view, w), way.turn); // it has just been named
+          faced = map.facing(view) ? { from: `${placeOf(w)} ${w.facing}`, call: ahead, slot: map.facing(view).slot } : null;
+        }
         const soft = goal.kind === 'Doors' || clock() - doorAt < 4000; // after what is in the room
         goal = null;
-        return stopWalking(words, soft);
+        stopWalking(words, soft);
+        if (greet) { lift = 'z'; press('z'); }
+        return;
+      }
+      const room = way.crowd && !w.moving && t - walking.moved > 3000 && map.letOut(view, way.legs[0].way);
+      if (room) {
+        const who = inFront(w, map.board(view, w), way.legs[0].way);
+        shutIn = { goal, map: w.map, asked: clock() };
+        return stopWalking(`Stopped. ${who[0].toUpperCase()}${who.slice(1)} is ${/^Way /.test(goal.name) ? `blocking the w${goal.name.slice(1)}` : `in the way of ${goal.name}`} and can't get past you. To make room, go ${map.legWords(room)}, and wait there.`);
       }
       if (t - walking.moved > (way.crowd ? 10000 : 3000)) return stopWalking(`Stopped. ${way.crowd ? 'Someone is standing' : 'Something is'} in the way of ${goal.name}.`);
       const key = way.legs[0].way.key;
@@ -205,6 +230,9 @@ const FinalFantasyPlayer = (() => {
     function onMap(was, now) {
       const w = map.where(view), b = map.board(view, w), here = placeOf(w), came = !was || was.screen !== 'map';
       if (w.inside && here !== stood) { stood = here; through.add(here); map.enter(view); } // of the squares, only the ones with a door are ever asked about
+      if (came) spoke = '';
+      if (now.words && faced && !/^an? /.test(faced.call)) spoke = faced.call;
+      if (now.words || came) faced = null; // some people are gone once they have said their piece, and that is no surprise
       if (now.words) {
         stopWalking('');
         if (came || was.words !== now.words) {
@@ -216,10 +244,14 @@ const FinalFantasyPlayer = (() => {
         if (way) ahead = inFront(w, b, way); // so the person in front is not announced again when the words close
         return;
       }
+      if (spoke) { // on the screen you see them step back while they talk
+        const near = b.people.filter(p => Math.abs(p.x - w.x) < 8 && Math.abs(p.y - w.y) < 7 && map.ground(b, p.x, p.y) === spoke);
+        if (spot && spot.map === w.map && near.length === 1 && Math.abs(near[0].x - w.x) + Math.abs(near[0].y - w.y) > 1) say(`${upper(spoke)}, ${offsetWords(near[0])}.`, false);
+        spoke = '';
+      }
       if (!spot || spot.map !== w.map) { // a new place
         roomed = w.inRoom;
-        stopWalking('');
-        goal = null;
+        if (!goal || aimed !== w.map) { stopWalking(''); goal = null; } // it can be picked from the list before the place is named
         spot = w;
         ground = map.ground(b, w.x, w.y);
         bumped = ahead = '';
@@ -263,6 +295,12 @@ const FinalFantasyPlayer = (() => {
         if (here !== placeOf(spot)) spot = w;
         return walkOn(w);
       }
+      if (shutIn && shutIn.map !== w.map) shutIn = null;
+      if (shutIn && clock() - shutIn.asked > 500) { // have they come out?
+        shutIn.asked = clock();
+        const clear = map.way(view, shutIn.goal);
+        if (clear && !clear.crowd) { say(`The ${/^Way /.test(shutIn.goal.name) ? 'w' + shutIn.goal.name.slice(1) : 'way to ' + shutIn.goal.name} is clear now.`, false); shutIn = null; }
+      }
       if (here !== placeOf(spot)) {
         spot = w;
         bumped = '';
@@ -274,7 +312,12 @@ const FinalFantasyPlayer = (() => {
       } else if (!w.moving) {
         const way = map.WAYS.find(d => d.facing === w.facing), held = view.ram[0x20] & 15;
         if (!way) return;
-        const front = inFront(w, b, way);
+        const front = inFront(w, b, way), from = `${here} ${w.facing}`, there = w.inside && map.facing(view);
+        if (faced && faced.from === from && !there) {
+          const now = b.people.find(p => p.slot === faced.slot);
+          if (now) say(`${upper(faced.call.replace(/^an? /, 'the '))} walked away, ${offsetWords(now)}.`, false); // who is not on the floor at all vanished, and their words tell that
+        }
+        faced = there ? { from, call: front, slot: there.slot } : null;
         if (held && held === w.facing) { // pushing this way and not going anywhere. A battle about to begin does that too.
           if (map.open(b, (w.x + way.x + w.size) % w.size, (w.y + way.y + w.size) % w.size)) return;
           if (bumped !== way.name + here) {

@@ -223,7 +223,7 @@ const FinalFantasyMap = (() => {
   // "A woman", "an elf", but "Garland" and "the princess".
   function personPhrase(m, p) {
     const n = personName(m, p);
-    return PEOPLE[p.id] ? n.replace(/^The /, 'the ') : `${/^[AEIO]/.test(n) ? 'an' : 'a'} ${n.toLowerCase()}`;
+    return NAMED.has(n) || /^The /.test(n) ? n.replace(/^The /, 'the ') : `${/^[AEIO]/.test(n) ? 'an' : 'a'} ${n.toLowerCase()}`;
   }
   // Some things work only from the menu, while you stand in the right place.
   const using = (b, n, name) => item(b, n) ? `Press Enter for the menu, choose Item, and use the ${name}.` : `You need the ${name}.`;
@@ -234,6 +234,7 @@ const FinalFantasyMap = (() => {
   // The rooms of this floor. The game hides what is in a room until its door opens, and hides it again outside.
   // A room is everything you can get to from its door without crossing the square in front of a door (kind 6) or another door.
   // at: which room a square is in, or whose door it is. Checked on all 64 floors: every room ends at its doors.
+  const isHole = (b, x, y) => b.at.map === 37 && (b.first(x, y) & 0xC0) === 0x80 && b.second(x, y) === 18; // the Ice Cave's, fifteen of them
   let roomsOf = null;
   function rooms(b) {
     let sum = 0;
@@ -251,7 +252,7 @@ const FinalFantasyMap = (() => {
           cells.set(start, start);
           while (todo.length) {
             const [cx, cy] = todo.pop();
-            if (b.first(cx, cy) & 0xC0) continue; // stairs are in the room, but the room doesn't go on behind them
+            if (b.first(cx, cy) & 0xC0 && !isHole(b, cx, cy)) continue; // stairs are in the room, but the room doesn't go on behind them. Across a hole it does
             for (const v of WAYS) {
               const nx = wrap(cx + v.x, b.size), ny = wrap(cy + v.y, b.size), i = b.i(nx, ny);
               if (!cells.has(i) && !shut(nx, ny)) { cells.set(i, start); todo.push([nx, ny]); }
@@ -277,7 +278,7 @@ const FinalFantasyMap = (() => {
     for (const t of things) count.set(t.name, /^Place to /.test(t.name) ? 1 : (count.get(t.name) || 0) + 1);
     const lower = n => n.replace(/^[A-Z](?=[a-z]+( |$|,))/, c => c.toLowerCase());
     const many = n => { const ends = [[/man$/, 'men'], [/([^aeiou])y$/, '$1ies'], [/(ch|s)$/, '$1es'], [/f$/, 'ves'], [/$/, 's']].find(([end]) => end.test(n)); return lower(n).replace(...ends); };
-    const words = [...count].map(([n, c]) => things.find(t => t.name === n).kind === 'Ways out' || /^The /.test(n) || NAMED.has(n) ? n.replace(/^The /, 'the ').replace(/^Stairs/, 'stairs').replace(/^Way/, 'way')
+    const words = [...count].map(([n, c]) => things.find(t => t.name === n).kind === 'Ways out' || /^The /.test(n) || NAMED.has(n) ? n.replace(/^The /, 'the ').replace(/^(Stairs|Way|Holes)/, w => w.toLowerCase())
       : c > 1 ? `${c} ${many(n)}` : `${/^[AEIO]/.test(n) ? 'an' : 'a'} ${lower(n)}`);
     return words.length ? `Inside: ${[words.slice(0, -1).join(', '), words.at(-1)].filter(Boolean).join(' and ')}.` : 'The room is empty.';
   }
@@ -289,7 +290,8 @@ const FinalFantasyMap = (() => {
     opened.add(`${at.map} ${room}`);
     // Nearest first, and then what is out of reach. Stairs with somebody standing on them can't be seen.
     const things = places(m, (x, y) => r.at(x, y) === room).filter(p => p.kind !== 'Doors' && !(p.kind === 'Ways out' && b.personAt(p.x, p.y)));
-    return inWords(things.sort((p, q) => (p.steps < 0) - (q.steps < 0)));
+    const far = things.filter(p => p.kind === 'Chests' && !p.done && p.steps < 0).length;
+    return inWords(things.sort((p, q) => (p.steps < 0) - (q.steps < 0))) + (far ? ` ${far} ${far > 1 ? 'chests are' : 'chest is'} out of reach from here.` : '');
   }
   const triedDoors = new Set();
   // Somebody has walked into this square. True when it is a locked door they can't open.
@@ -304,6 +306,7 @@ const FinalFantasyMap = (() => {
     if ((a & 0xC0) === 0xC0) return { kind: 'Ways out', name: 'Way out to the world map' };
     if ((a & 0xC0) === 0x80) {
       const to = b.m.rom(0, 0xAD80)[n];
+      if (isHole(b, x, y)) return { kind: 'Ways out', to: n, name: 'Holes down to ' + MAPS[to] };
       return { kind: 'Ways out', to: n, name: to === b.at.map ? 'Teleporter' : 'Stairs to ' + (MAPS[to] || 'another floor') };
     }
     if ((a & 0xC0) === 0x40) return { kind: 'Ways out', name: b.at.map < TOWNS ? 'Way out of town' : 'Way back' };
@@ -362,7 +365,7 @@ const FinalFantasyMap = (() => {
         if (!what) continue;
         const a = b.first(x, y), same = `${what.name}${a & 4 && what.kind === 'Doors' ? ' that locks' : ''} ${b.second(x, y)}`;
         // Ways out of town are all round it, so the nearest one is enough. Other things count as one only when they touch.
-        let key = (a & 0xC0) === 0x40 || (a & 0xC0) === 0xC0 ? same : groups.get(`${same} ${x - 1} ${y}`) || groups.get(`${same} ${x} ${y - 1}`) || `${same} ${x} ${y}`;
+        let key = (a & 0xC0) === 0x40 || (a & 0xC0) === 0xC0 || /^Holes/.test(what.name) ? same : groups.get(`${same} ${x - 1} ${y}`) || groups.get(`${same} ${x} ${y - 1}`) || `${same} ${x} ${y}`;
         groups.set(`${same} ${x} ${y}`, key);
         add(key, x, y, what, what.kind === 'Chests' || (what.kind === 'Things' && closed(b, x, y) !== '') || what.locked);
       }
@@ -413,6 +416,34 @@ const FinalFantasyMap = (() => {
     }
     return null;
   }
+  // Is somebody on the way shut in by you, like a bat between you and the end of a passage? Then waiting never helps.
+  // dir is the way the next step goes. Gives the way to the nearest spot where they could get past you, or null. People can't step on doors, stairs or you (CanMapObjMove).
+  function letOut(m, dir) {
+    const at = where(m), b = board(m, at), room = 12;
+    if (!at.inside) return null;
+    const roams = (p, wallX, wallY) => { // can they get well away, with you standing there?
+      const seen = new Set([b.i(p.x, p.y)]), todo = [[p.x, p.y]];
+      while (todo.length) {
+        const [x, y] = todo.pop();
+        if (seen.size > room) return true;
+        for (const w of WAYS) {
+          const nx = wrap(x + w.x, b.size), ny = wrap(y + w.y, b.size), i = b.i(nx, ny);
+          if (seen.has(i) || (b.first(nx, ny) & 0xC1) || (nx === wallX && ny === wallY)) continue;
+          seen.add(i);
+          todo.push([nx, ny]);
+        }
+      }
+      return false;
+    };
+    const stuck = b.personAt(wrap(at.x + dir.x, b.size), wrap(at.y + dir.y, b.size));
+    if (!stuck || stuck.flags & STILL || roams(stuck, at.x, at.y)) return null;
+    const found = explore(b), spots = [];
+    found.steps.forEach((steps, i) => { if (steps > 0) spots.push([steps, i % b.size, i / b.size | 0]); });
+    for (const [, x, y] of spots.sort((p, q) => p[0] - q[0]).slice(0, 200)) {
+      if (!leads(b, x, y) && roams(stuck, x, y)) return route(found, x, y);
+    }
+    return null;
+  }
   const legWords = legs => legs.map(l => `${l.steps} ${l.way.name}`).join(', ');
   function wayWords(w, name) {
     if (!w) return `There is no way to ${name} from here right now.`;
@@ -428,7 +459,7 @@ const FinalFantasyMap = (() => {
       if (p) return personPhrase(b.m, p);
       const what = inside(b, x, y);
       if (what && what.locked && what.note) return 'locked door';
-      if (what) return what.name.replace(/^[A-Z](?=[a-z]+( |$))/, c => c.toLowerCase());
+      if (what) return what.name.replace(/^Holes/, 'a hole').replace(/^[A-Z](?=[a-z]+( |$))/, c => c.toLowerCase());
       return closed(b, x, y) || ((a & 0x1E) === 0x0C ? 'ground that hurts' : 'open');
     }
     if (n & 0x80) return (MAPS[entranceMap(b.m, n & 0x1F)] || 'a cave').replace(/, (floor|basement) 1$/, '');
@@ -448,6 +479,7 @@ const FinalFantasyMap = (() => {
     const at = where(m), w = WAYS.find(d => d.facing === at.facing);
     return at.inside && w ? board(m, at).personAt(wrap(at.x + w.x, at.size), wrap(at.y + w.y, at.size)) : undefined;
   }
+  const wanders = p => !!p && !(p.flags & STILL);
 
   // For the picture of the world: every place there is, by how far away it is, and the steps to the ones you can get to now.
   // dx and dy count from the player. The world goes round, so nothing is more than half of it away.
@@ -500,6 +532,6 @@ const FinalFantasyMap = (() => {
     return bits.length ? `, ${bits.join(' and ')} from ${best.name}` : `, at ${best.name}`;
   }
 
-  return { everywhere, nearest, open, tryDoor, enter, inWords, roomWords, where, board, explore, route, places, way, wayWords, legWords, ground, surroundings, facing, name, count, WAYS, MAPS };
+  return { letOut, everywhere, nearest, open, tryDoor, enter, inWords, roomWords, where, board, explore, route, places, way, wayWords, legWords, ground, surroundings, facing, wanders, name, count, WAYS, MAPS };
 })();
 if (typeof module !== 'undefined') module.exports = FinalFantasyMap;

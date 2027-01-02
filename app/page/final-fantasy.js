@@ -15,7 +15,7 @@ const FinalFantasy = (() => {
     ready: ['the finished team', 'Z starts the game.', 'X goes back to the last character.'],
     name: ['typing a name', 'Arrow keys move through the letters.', 'Z types the letter you are on.', 'X erases a letter.'],
     map: ['walking around', ...WALKING],
-    places: ['the list of places', 'Up and down move through the list.', 'Left and right change the kind of place, like shops or chests. In a room, the list starts with what is in there.', 'Enter walks there for you, and any key stops.', 'Shift Enter gives you directions instead.', 'J or X closes the list.'],
+    places: ['the list of places', 'Up and down move through the list.', 'Left and right change the kind of place, like shops or chests. In a room, the list starts with what is in there.', 'Enter walks there for you, and any key stops. If it is somebody who wanders around, it talks to them too.', 'Shift Enter gives you directions instead.', 'J or X closes the list.'],
     battle: ['battles', ...FIGHTING],
     menu: ['the menu', 'Arrow keys move through the choices.', 'Z opens what you are on.', 'X closes the menu.'],
     gear: ['weapons and armor', 'Arrow keys move through the choices.', 'On Equip, Z puts something on or takes it off.', 'On Trade, Z picks something up, and Z again trades it.', 'On Drop, Z throws something away. The game asks first.', 'X goes back.'],
@@ -258,7 +258,8 @@ const FinalFantasy = (() => {
       if (col >= 0) {
         // In a battle a spell's number counts through all the levels, 1 to 64.
         const level = (s[0xAF8] & 1) * 4 + line, spell = s[0x300 + who * 0x40 + level * 4 + col], left = s[0x320 + who * 0x40 + level];
-        return { menu: 'magic', who, text: `${spell ? itemName(m, SPELLS + spell - 1) : 'Empty'}, level ${level + 1}, ${left} left` };
+        const none = !s.subarray(0x300 + who * 0x40, 0x320 + who * 0x40).some(Boolean);
+        return { menu: 'magic', who, text: `${spell ? itemName(m, SPELLS + spell - 1) : 'Empty'}, level ${level + 1}, ${left} left`, ...(none ? { none } : {}) };
       }
       return null;
     }
@@ -300,10 +301,20 @@ const FinalFantasy = (() => {
   // Old pictures stay in screen memory, out of view, after the map is back. What the game is running settles which one is real:
   // the first things on the processor's stack are the places in the main loop that each part was called from.
   const called = (m, ...froms) => froms.every((a, i) => two(m.ram, 0x1FE - i * 2) === a);
-  const FROM_MAP = 0xC105, running = {
+  const FROM_MAP = 0xC105;
+  // In a town, castle or cave. Every flight of stairs leaves five numbers and the place it was called from.
+  const indoors = (m, ...froms) => {
+    if (!called(m, FROM_MAP, 0xC211)) return false;
+    let at = 0x1FA;
+    while (at > 0x110 && two(m.ram, at) !== froms[0] && two(m.ram, at - 5) === 0xC990) at -= 7;
+    return froms.every((a, i) => two(m.ram, at - i * 2) === a);
+  };
+  const running = {
     bridge: m => called(m, FROM_MAP, 0xC156),
     puzzle: m => called(m, 0xC108, 0xC28C),
     world: m => called(m, FROM_MAP, 0xC1B3),
+    shop: m => called(m, FROM_MAP, 0xC172) || indoors(m, 0xC911), // the first one is the caravan
+    menu: m => called(m, FROM_MAP, 0xC196) || indoors(m, 0xC8F4, 0xCA43),
     ending: m => m.ram[0x2D] & 1 && m.ram[0x48] === 59 && m.ram[0x57] === 0xD // the last floor, and the part of the cartridge with the story
   };
   // The story at the bridge, and the ending, are told in one box that is always in the same place. The pictures of the
@@ -397,6 +408,8 @@ const FinalFantasy = (() => {
   function readMenu(m, h) {
     const nt = m.screen;
     if (sidePanels(m)) return null; // a battle, in a moment when somebody isn't drawn
+    const shopping = running.shop(m);
+    if (!shopping && !running.menu(m)) return null; // the picture of one that is being left
     if (/ITEM/.test(rowText(nt, 18)) && / G\b/.test(rowText(nt, 12))) {
       if (!h) return null;
       if (h.x === 0x10) return { screen: 'menu', choice: MENU[(h.y - 0x90) >> 4] || '', gold: gold(m), orbs: orbs(m) };
@@ -413,6 +426,7 @@ const FinalFantasy = (() => {
     }
     if (/EXP\.POINTS/.test(rowText(nt, 10))) return { screen: 'status', text: statusWords(nt, team(m)) };
     if (nt[4 * ROW + 1] === 0xF7 && nt[24 * ROW + 18] === 0xF7 && nt[2 * ROW + 12] === 0xF7) {
+      if (!shopping) return null;
       const lines = [];
       for (let r = 5; r < 15; r++) lines.push(spoken(cells(nt, r, 2, 9)));
       const title = spoken(cells(nt, 4, 13, 19)), shop = { screen: 'shop', shop: SHOPS[title] || shopNumber(m), message: innWords(m, mend(lines.filter(Boolean)), SHOPS[title] || shopNumber(m)), gold: gold(m) };
@@ -433,10 +447,11 @@ const FinalFantasy = (() => {
       const item = /^(Inn|Clinic)$/.test(shop.shop) ? 0 : onGoods ? goods[m.ram[0x62]] || 0 : asked && goods.includes(picked) ? picked : 0;
       return { ...shop, choice, item, ...(onGoods && { onGoods }) };
     }
+    if (shopping) return null; // only part of it is there
     const first = tidy((team(m)[0] || {}).name || ''), all = allBoxes(nt);
     if (first && all.some(b => b.text.startsWith(first) && /^ \d+ HP\b/.test(b.text.slice(first.length)))) return null; // part of the menu, coming or going
     // The row of everyone's names and HP says nothing that T and choosing a person don't say better.
-    const list = all.filter(b => !(first && b.text.startsWith(first) && /\bHP HP\b/.test(b.text)));
+    const list = all.filter(b => !(first && b.text.startsWith(first) && /(\/ *\d+ *){2}/.test(b.text)));
     // Only the team left on the screen, and no hand: a potion or a spell has worked, and the game waits for a button.
     if (!list.length) return all.length && !h ? { screen: 'healed' } : null;
     const packed = /^ITEM\b/.test(rowText(nt, 3)); // items are three to a row, close together
@@ -444,8 +459,15 @@ const FinalFantasy = (() => {
     const level = h && /L1 \d\/\d/.test(rowText(nt, 5)) && rowText(nt, Math.round(h.y / 8)).match(/L(\d) (\d)\/(\d)/);
     if (level) choice = `${choice || 'Empty'}, level ${level[1]}, ${level[2]} of ${level[3]} left`;
     const t = h && team(m)[Math.floor((h.x >> 3) / 7)]; // who to use it on: four names in a row
+    const levels = [...Array(8)].map((_, i) => rowText(nt, 5 + i * 2));
+    if (/^L1 \d\/\d/.test(levels[0])) { // the spells of one person
+      const who = list.find(b => team(m).some(t => t.name && tidy(t.name) === b.text)), call = who && team(m).find(t => t.name && tidy(t.name) === who.text).call;
+      if (who) who.text = call;
+      const counts = levels.map(l => l.match(/^L(\d) (\d)\/\d$/)), can = counts.filter(c => c && c[2] > 0).map(c => `${c[2]} at level ${c[1]}`);
+      if (who && !h && counts.every(Boolean)) return { screen: 'boxes', boxes: [`${call} knows no spells.${can.length ? ` Can cast ${can.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''} X goes back`], choice: '' };
+    }
     if (t && t.name && choice === tidy(t.name)) choice = `${t.call}, ${health(t)}`;
-    return { screen: 'boxes', boxes: list.map(b => b.text.replace(/Push A\W*Yes Push B\W*No/i, 'Press Z for yes, X for no')), choice };
+    return { screen: 'boxes', boxes: list.map(b => b.text.replace(/Push A\W*Yes Push B\W*No/i, 'Press Z for yes, X for no').replace(/\bHp\b/g, 'HP')), choice };
   }
   const STATUS = [[/\bLev\b(?! Up)/, 'level'], [/Exp\. Points/, 'Experience'], [/For Lev Up/, 'Needed for next level'], [/Str\./, 'Strength'], [/Agl\./, 'Agility'],
     [/Int\./, 'Intelligence'], [/Vit\./, 'Vitality'], [/%/g, 'percent']];
@@ -526,6 +548,7 @@ const FinalFantasy = (() => {
     if (c.menu === 'hero') return join(before && before.menu === 'hero' ? '' : 'On whom?', c.text + '.');
     const h = s.team[c.who], turn = c.menu === 'command' && (!before || before.who !== c.who) ? `${fullCall(h)}, ${h.hp} HP.` : '';
     if (c.menu === 'command') return join(turn, place(c.text));
+    if (c.none && !(before && before.menu === c.menu)) return join(turn, `${h.call} knows no spells. X goes back.`);
     const ways = before && before.menu === c.menu ? '' : { magic: 'Left and right choose a spell, and up and down choose the level.', item: 'Up and down choose, and left and right go between weapons and armor.' }[c.menu];
     return join(turn, c.text + '.', ways);
   }
