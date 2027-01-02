@@ -1,0 +1,12 @@
+# NW.js itself, and the finished program
+runtime/
+dist/
+# Built by build.ps1
+app/page/bundle.js
+app/speak/*.exe
+# Tolk and the NVDA Controller Client: separate projects, see README
+app/speak/*.dll
+# Recorded from the game, contains its text
+test/screens.json
+node_modules/
+test/recorded/

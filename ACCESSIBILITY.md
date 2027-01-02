@@ -14,7 +14,7 @@ RetroAccess is for blind and low-vision players who use a screen reader. It was 
 
 ## Known limits
 
-- One game talks so far, Final Fantasy for the NES, and nobody has played its whole story in order yet. [Games that work so far](https://csm120.github.io/RetroAccess-downloads/games.html) says what has been tried.
+- One game talks so far, Final Fantasy for the NES, and nobody has played its whole story in order yet. [Games that work so far](GAMES.md) says what has been tried.
 - There are no sound cues yet.
 - RetroAccess has not been tested on Windows 10 or with braille displays.
 - The site can change its copy of a game. If RetroAccess can't find the game's text, it says so, and RetroAccess needs an update.
@@ -24,7 +24,7 @@ RetroAccess is for blind and low-vision players who use a screen reader. It was 
 
 Say which screen reader you use, which screen you were on, what you pressed, and what happened instead. RetroAccess keeps a log of its last run in `%LOCALAPPDATA%\retro-access\User Data\Default\retro-access.log`, so include that too if you can.
 
-[Fill in the problem report form on GitHub](https://github.com/csm120/RetroAccess-downloads/issues/new/choose), or, if you would rather not post publicly, [email Web Friendly Help](mailto:help@webfriendlyhelp.com).
+[Fill in the problem report form on GitHub](https://github.com/csm120/RetroAccess/issues/new/choose), or, if you would rather not post publicly, [email Web Friendly Help](mailto:help@webfriendlyhelp.com).
 
 ## Contributing
 
