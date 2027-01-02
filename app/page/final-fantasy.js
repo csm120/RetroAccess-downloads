@@ -589,7 +589,10 @@ const FinalFantasy = (() => {
       case 'order': return s.held < 0 ? `Order of the team. ${inOrder(s, s.at)} Up and down choose somebody, Z picks them up, and X goes back.` : `${s.heroes[s.held].call} is picked up. On ${inOrder(s, s.at)}`;
       case 'gear': return join(s.armor ? 'Armor.' : 'Weapons.', gearWords(s));
       case 'story': case 'status': return s.text;
-      case 'shop': return join(`${s.shop}.`, ended(s.message), ended(s.choice), `You have ${s.gold} gold.`);
+      case 'shop': { // after a sale, the game leaves the answered question up beside Buy, Sell and Exit
+        const answered = /OK\?$/.test(s.message) && /^(Buy|Sell|Exit)$/.test(s.choice);
+        return join(`${s.shop}.`, answered ? '' : ended(s.message), ended(s.choice), `You have ${s.gold} gold.`);
+      }
       case 'boxes': return join(ended(s.boxes.join('. ')), s.choice && s.choice + '.');
       case 'map': return s.words;
       case 'healed': return 'Press Z.';

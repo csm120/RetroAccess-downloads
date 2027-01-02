@@ -5,6 +5,7 @@
 Version 0.2.2
 
 - When you picked Continue, you could hear "Respond Rate" with no number after it, just before the map. You didn't change anything, so now you won't hear it.
+- After you sold something, F7 still read you the price question you'd already said yes to, like "275 Gold OK?" It doesn't anymore, so you know the sale went through.
 
 Version 0.2.1
 

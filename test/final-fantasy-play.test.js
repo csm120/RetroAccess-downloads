@@ -1311,6 +1311,12 @@ t('the weapon screen talks however deep in a dungeon it is', () => {
   deep.ram.set(live, 0x1FC - flights * 7 - live.length);
   assert.deepEqual(ff.read(deep), now);
 });
+t('a price that has been answered is not asked again', () => {
+  const ask = ff.read(memory('sell-ask')), done = ff.read(memory('sell-done'));
+  assert.match(ff.describe(ask), /275 Gold OK\? Yes\./, 'while it is open, the question is read');
+  assert.equal(ff.describe(done), `${done.shop}. Buy. You have ${done.gold} gold.`); // the game leaves the old question up beside Buy, Sell and Exit
+  assert.equal(ff.announce(ask, done), `${done.gold} gold left. Buy.`);
+});
 t('I says nothing about goods while the shop asks whose things to sell', () => {
   const m = memory('shop-weapon-sure'), read = text => { const s = { ...m, screen: m.screen.slice() }; for (let r = 5; r < 15; r++) s.screen.fill(0xFF, r * 32 + 2, r * 32 + 9); s.screen.set(tiles(text), 5 * 32 + 2); return ff.read(s); };
   assert.equal(read('take it').item, 0x1D);
