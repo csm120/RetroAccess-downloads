@@ -879,6 +879,12 @@ t('F7 reads the battle message that is on the screen', () => {
   assert.ok(words.length > 5);
   assert.ok(p.summary().includes(words), p.summary());
 });
+t('the first menu going off the screen is not a new Respond Rate', () => {
+  const s = { screen: 'title', item: 'Continue', rate: '1' };
+  for (const gone of ['', ' ', undefined]) assert.equal(ff.announce(s, { ...s, rate: gone }), '');
+  assert.equal(ff.announce({ ...s, rate: '' }, s), '', 'and coming back is not one either');
+  assert.equal(ff.announce(s, { ...s, rate: '2' }), 'Respond Rate 2', 'a real change is still said');
+});
 t('the two fastest Respond Rates come with a warning', () => {
   const s = { screen: 'title', item: 'New Game', rate: '6' };
   assert.equal(ff.announce(s, { ...s, rate: '5' }), 'Respond Rate 5');

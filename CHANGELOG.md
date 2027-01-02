@@ -2,6 +2,10 @@
 
 ## Friday January 1st 2027
 
+Version 0.2.2
+
+- When you picked Continue, you could hear "Respond Rate" with no number after it, just before the map. You didn't change anything, so now you won't hear it.
+
 Version 0.2.1
 
 - When you're in a room, J starts with just that room, and now the end of that list tells you Right Arrow gets you everything else on the floor.

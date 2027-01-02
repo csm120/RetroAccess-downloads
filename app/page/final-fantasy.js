@@ -604,7 +604,8 @@ const FinalFantasy = (() => {
     switch (now.screen) {
       case 'title':
         if (was.item !== now.item) return now.item;
-        return was.rate !== now.rate ? `Respond Rate ${now.rate}${now.rate > 6 ? '. Too fast to read every battle message.' : ''}` : '';
+        // the number leaves the screen before the words do
+        return was.rate > 0 && now.rate > 0 && was.rate !== now.rate ? `Respond Rate ${now.rate}${now.rate > 6 ? '. Too fast to read every battle message.' : ''}` : '';
       case 'party':
         if (was.slot !== now.slot) return describe(now);
         return was.classes[was.slot] !== now.classes[now.slot] ? now.classes[now.slot] : '';
