@@ -18,7 +18,7 @@ const FinalFantasy = (() => {
     places: ['the list of places', 'Up and down move through the list.', 'Left and right change the kind of place, like shops or chests. In a room, the list starts with what is in there.', 'Enter walks there for you, and any key stops. If it is somebody who wanders around, it talks to them too.', 'Shift Enter gives you directions instead.', 'J or X closes the list.'],
     battle: ['battles', ...FIGHTING],
     menu: ['the menu', 'Arrow keys move through the choices.', 'Z opens what you are on.', 'X closes the menu.'],
-    gear: ['weapons and armor', 'Arrow keys move through the choices.', 'On Equip, Z puts something on or takes it off.', 'On Trade, Z picks something up, and Z again trades it.', 'On Drop, Z throws something away. The game asks first.', 'X goes back.'],
+    gear: ['weapons and armor', 'Arrow keys move through the choices.', 'I tells about the one you are on: who can use it and how good it is.', 'On Equip, Z puts something on or takes it off.', 'On Trade, Z picks something up, and Z again trades it.', 'On Drop, Z throws something away. The game asks first.', 'X goes back.'],
     shop: ['shops', 'Up and down move through the choices.', 'I tells about something for sale: who can use it and how good it is.', 'Z confirms.', 'X goes back, and leaves the shop.'],
     puzzle: ['the number puzzle', 'Arrow keys choose a number.', 'Z slides it toward the gap.', 'L reads the four rows.', 'K finds the gap.', 'X gives up.'],
     order: ['changing the order of the team', 'Up and down choose somebody.', 'Z picks them up, and Z on somebody else trades their places.', 'L reads the whole order.', 'X puts them back, or closes this screen.'],
@@ -421,7 +421,7 @@ const FinalFantasy = (() => {
       if (!part) return null;
       if (part === 'mode') return { ...gear, mode: ['Equip', 'Trade', 'Drop'][m.ram[0x64]] };
       const at = m.ram[0x62] & 15, t = team(m)[at >> 2], n = m.ram[0x300 + at]; // this screen works on a copy, and puts it back when you leave
-      return { ...gear, hero: t.call, slot: (at & 3) + 1, all: [...m.ram.subarray(0x300, 0x310)].join(), item: n & 0x7F ? itemName(m, (armor ? ARMOR : WEAPONS) + (n & 0x7F) - 1) : 'Empty', worn: (n & 0x80) !== 0,
+      return { ...gear, hero: t.call, slot: (at & 3) + 1, thing: n & 0x7F && (armor ? ARMOR : WEAPONS) + (n & 0x7F) - 1, all: [...m.ram.subarray(0x300, 0x310)].join(), item: n & 0x7F ? itemName(m, (armor ? ARMOR : WEAPONS) + (n & 0x7F) - 1) : 'Empty', worn: (n & 0x80) !== 0,
         ...(part === 'sure' && { sure: true }), held: part === 'with' ? m.ram[0x63] & 15 : -1 };
     }
     if (/EXP\.POINTS/.test(rowText(nt, 10))) return { screen: 'status', text: statusWords(nt, team(m)) };
@@ -569,7 +569,7 @@ const FinalFantasy = (() => {
   // Which arrow keys a menu uses, said when it opens.
   function ways(s) {
     if (s.screen === 'menu') return s.hero ? 'Arrow keys choose somebody, in two rows of two.' : 'Up and down choose.';
-    if (s.screen === 'gear') return s.mode ? 'Left and right choose.' : 'All four arrow keys choose.';
+    if (s.screen === 'gear') return s.mode ? 'Left and right choose.' : 'All four arrow keys choose. I tells about it.';
     if (s.screen === 'shop') return s.choice ? 'Up and down choose.' : '';
     return s.screen === 'boxes' && s.choice && !PERSON.test(s.choice) ? 'All four arrow keys choose.' : '';
   }

@@ -6,6 +6,7 @@ Version 0.2.2
 
 - When you picked Continue, you could hear "Respond Rate" with no number after it, just before the map. You didn't change anything, so now you won't hear it.
 - After you sold something, F7 still read you the price question you'd already said yes to, like "275 Gold OK?" It doesn't anymore, so you know the sale went through.
+- The I key used to help you only in shops, which was no use when you found a Flame sword in a chest. Now you can press it on anything under Weapon or Armor in the menu, and you'll hear who can use it and how good it is before you swap your old one.
 
 Version 0.2.1
 

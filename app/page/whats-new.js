@@ -2,6 +2,7 @@
 const WHATS_NEW = [
   "Version 0.2.2. When you picked Continue, you could hear \"Respond Rate\" with no number after it, just before the map. You didn't change anything, so now you won't hear it.",
   "After you sold something, F7 still read you the price question you'd already said yes to, like \"275 Gold OK?\" It doesn't anymore, so you know the sale went through.",
+  "The I key used to help you only in shops, which was no use when you found a Flame sword in a chest. Now you can press it on anything under Weapon or Armor in the menu, and you'll hear who can use it and how good it is before you swap your old one.",
   "Version 0.2.1. When you're in a room, J starts with just that room, and now the end of that list tells you Right Arrow gets you everything else on the floor.",
   "If you've shut a bat or a person in a dead end, waiting for them to move never helps. RetroAccess now tells you that's what happened, which way to go to let them past you and where to wait, and when the way is clear. A bat next to you is called \"a bat\" now too, not just \"bat.\"",
   "The holes in the Ice Cave used to sound like a dozen flights of stairs in a row. They're one line in the list now, called holes, and you hear it when one is right in front of you, so you won't fall in by surprise.",

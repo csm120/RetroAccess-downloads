@@ -55,7 +55,7 @@ Keys RetroAccess adds:
 - Minus and Equals: make the game's sound quieter or louder.
 - F2: save your spot, anywhere in the game.
 - F4: go back to the spot you saved.
-- I: while you choose your team, hear about the class you are on. In a shop, hear who can use something, how good it is, and what a spell does.
+- I: while you choose your team, hear about the class you are on. In a shop, hear who can use something, how good it is, and what a spell does. In the menu, under Weapon or Armor, hear the same about what you already have.
 - F12: check for a new version of RetroAccess.
 - Control+F12: hear what is new in RetroAccess.
 - Alt+F4: close the game.

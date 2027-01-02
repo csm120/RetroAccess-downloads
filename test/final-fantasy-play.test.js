@@ -78,7 +78,7 @@ t('the clinic lists only the fallen', () => {
 t('status', () => assert.equal(look('menu-status').text, 'AAAA, Fighter, level 1. Experience 7. Needed for next level 33. Strength 20, Damage 10. Agility 5, Hit percent 10. Intelligence 1, Absorb 0. Vitality 10, Evade percent 53. Luck 5.'));
 t('weapons: the choice, whose it is, and what they wear', () => {
   assert.equal(ff.describe(look('weapons')), 'Weapons. Equip.');
-  assert.equal(ff.announce(look('weapons'), look('weapons-equip')), 'AAAA Fighter. Small knife. All four arrow keys choose.');
+  assert.equal(ff.announce(look('weapons'), look('weapons-equip')), 'AAAA Fighter. Small knife. All four arrow keys choose. I tells about it.');
   assert.equal(ff.announce(look('weapons-equip'), look('weapons-equipped')), 'Small knife, equipped.');
 });
 t('magic: the spell, its level and how many uses are left', () => {
@@ -1317,6 +1317,29 @@ t('a price that has been answered is not asked again', () => {
   assert.equal(ff.describe(done), `${done.shop}. Buy. You have ${done.gold} gold.`); // the game leaves the old question up beside Buy, Sell and Exit
   assert.equal(ff.announce(ask, done), `${done.gold} gold left. Buy.`);
 });
+t('I tells about a weapon or armor somebody already has', () => {
+  const said = [], m = memory('weapons-equip');
+  let time = 0;
+  const p = Player.create(ff, map, { say: s => { if (s) said.push(s); }, press() {}, release() {}, now: () => time });
+  const see = x => { for (let i = 0; i < 20; i++) { time += 50; p.look(x); } }, here = x => 0x300 + (x.ram[0x62] & 15);
+  see(memory('weapons'));
+  assert.ok(p.key('i'));
+  assert.equal(said.at(-1), 'Press Z first, and then I on anything in the list.', 'still on Equip, Trade and Drop');
+  see(m);
+  assert.ok(p.key('i'));
+  assert.equal(said.at(-1), ff.aboutGoods(m, 0x1C + (m.ram[here(m)] & 0x7F) - 1));
+  assert.match(said.at(-1), /Damage \d+\./);
+  const none = { ...m, ram: m.ram.slice() };
+  none.ram[here(m)] = 0;
+  see(none);
+  assert.ok(p.key('i'));
+  assert.equal(said.at(-1), 'Empty. There is nothing here to tell about.');
+  const armor = memory('armor-equip');
+  armor.ram[here(armor)] = 2;
+  see(armor);
+  assert.ok(p.key('i'));
+  assert.match(said.at(-1), /Takes \d+ off each hit\./, 'armor has numbers of its own');
+});
 t('I says nothing about goods while the shop asks whose things to sell', () => {
   const m = memory('shop-weapon-sure'), read = text => { const s = { ...m, screen: m.screen.slice() }; for (let r = 5; r < 15; r++) s.screen.fill(0xFF, r * 32 + 2, r * 32 + 9); s.screen.set(tiles(text), 5 * 32 + 2); return ff.read(s); };
   assert.equal(read('take it').item, 0x1D);
@@ -1553,7 +1576,7 @@ t('a menu says which arrow keys it uses when it opens, and F7 does not repeat it
   const from = { screen: 'map', words: '' }, opens = (file, was = from) => ff.announce(was, look(file));
   assert.match(opens('menu-main'), /gold\. Up and down choose\.$/);
   assert.match(opens('weapons'), /^Weapons\. Equip\. Left and right choose\.$/);
-  assert.match(ff.announce(look('weapons'), look('weapons-equip')), / All four arrow keys choose\.$/);
+  assert.match(ff.announce(look('weapons'), look('weapons-equip')), / All four arrow keys choose\. I tells about it\.$/);
   assert.match(opens('shop-weapon-hello'), / Up and down choose\.$/);
   assert.match(opens('items'), / All four arrow keys choose\.$/);
   const menu = look('menu-main'), hero = { ...menu, hero: 'Luke, level 1' };

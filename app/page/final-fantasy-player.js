@@ -604,7 +604,8 @@ const FinalFantasyPlayer = (() => {
         t: () => say(game.teamWords(view, !!last && last.screen === 'battle' && last.enemies.length > 0)),
         g: () => say(`${game.gold(view)} gold.`),
         w: () => lost() ? say(summary()) : worldMap(),
-        i: () => say(lost() ? summary() : last.screen !== 'shop' ? 'I tells about things for sale, in a shop.' : last.item ? game.aboutGoods(view, last.item) : 'Press I on something for sale to hear about it.'),
+        i: () => say(lost() ? summary() : last.screen === 'gear' ? (last.mode ? 'Press Z first, and then I on anything in the list.' : last.thing ? game.aboutGoods(view, last.thing) : 'Empty. There is nothing here to tell about.')
+          : last.screen !== 'shop' ? 'I tells about things for sale in a shop, and about your weapons and armor in the menu.' : last.item ? game.aboutGoods(view, last.item) : 'Press I on something for sale to hear about it.'),
         e: () => say(lost() ? summary() : last.screen === 'battle' ? `${game.enemyWords(last.enemies)}.` : 'You are not in a battle.')
       }[name.toLowerCase()];
       if (!does || !inGame || !view.ram) return false;
